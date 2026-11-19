@@ -1,0 +1,26 @@
+class: GalaxyUserTool
+id: flower_broker_federation_server
+version: "0.3.0"
+name: Federated learning launcher + server (Flower via broker)
+description: Run the Flower server here and start one client job on each remote Galaxy
+# same image as the XML tool; the clients on the remote Galaxies are that XML tool, so tool-id/version below are its
+container: quay.io/sargentl/flower-broker-tool:0.3.0
+shell_command: >-
+  MASTER_SECRET='sample_value'
+  python /opt/flower/run.py launch --as server
+  --tool-id flower_broker_federation --tool-version 0.3.0
+  --broker '$(inputs.broker)' --clients '$(inputs.clients.path)'
+  --log flower.log
+inputs:
+  - name: broker
+    type: text
+    label: Broker URL
+  - name: clients
+    type: data
+    format: txt
+    label: "Clients (CSV, no header: endpoint,api_key,client)"
+outputs:
+  - name: log
+    type: data
+    format: txt
+    from_work_dir: flower.log

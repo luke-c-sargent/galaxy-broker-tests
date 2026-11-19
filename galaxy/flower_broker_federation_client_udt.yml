@@ -1,0 +1,26 @@
+class: GalaxyUserTool
+id: flower_broker_federation_client
+version: "0.3.0"
+name: Federated learning launcher + client (Flower via broker)
+description: Train here as a client, and start the server job and the other client jobs on remote Galaxies
+# same image as the XML tool; the server and clients on the remote Galaxies are that XML tool, so tool-id/version below are its
+container: quay.io/sargentl/flower-broker-tool:0.3.0
+shell_command: >-
+  MASTER_SECRET='sample_value'
+  python /opt/flower/run.py launch --as client
+  --tool-id flower_broker_federation --tool-version 0.3.0
+  --broker '$(inputs.broker)' --clients '$(inputs.clients.path)'
+  --log flower.log
+inputs:
+  - name: broker
+    type: text
+    label: Broker URL
+  - name: clients
+    type: data
+    format: txt
+    label: "Galaxies (CSV, no header: endpoint,api_key,role; exactly one row has role server)"
+outputs:
+  - name: log
+    type: data
+    format: txt
+    from_work_dir: flower.log

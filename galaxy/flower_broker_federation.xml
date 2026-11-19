@@ -1,0 +1,78 @@
+<tool id="@TOOL_ID@" name="Federated learning (Flower via broker)" version="@TOOL_VERSION@" profile="25.1">
+    <description>Launch a Flower run: a server and clients on the Galaxies in a list, one of which can be this job</description>
+    <macros>
+        <token name="@TOOL_ID@">flower_broker_federation</token>
+        <token name="@TOOL_VERSION@">0.3.0</token>
+    </macros>
+    <requirements>
+        <container type="docker">quay.io/sargentl/flower-broker-tool:0.3.0</container>
+    </requirements>
+    <command detect_errors="exit_code"><![CDATA[
+#if $mode.role == "launch"
+MASTER_SECRET='$mode.master_secret' python /opt/flower/run.py launch --as $mode.launcher_role
+    --tool-id '@TOOL_ID@' --tool-version '@TOOL_VERSION@'
+    --broker '$mode.broker' --clients '$mode.clients'
+    #if $mode.launcher_role == "server" and $mode.app_zip
+    --app-zip '$mode.app_zip'
+    #end if
+    --timeout-min $mode.timeout_min --log '$log'
+#elif $mode.role == "server"
+ADMIN_URL='$mode.admin_url' python /opt/flower/run.py server
+    --timeout-min $mode.timeout_min --log '$log'
+#else
+python /opt/flower/run.py client
+    --tool-id '@TOOL_ID@' --tool-version '@TOOL_VERSION@'
+    --connection '$mode.connection' --server-version '$mode.server_version'
+    --partition-id $mode.partition_id --num-partitions $mode.num_partitions --seed $mode.seed
+    > '$log' 2>&1
+#end if
+    ]]></command>
+    <inputs>
+        <conditional name="mode">
+            <param name="role" type="select" label="Role">
+                <option value="launch">Launcher: starts the other jobs, and is itself the server or a client</option>
+                <option value="server">Server (normally launched by a launcher run)</option>
+                <option value="client">Client (normally launched by a launcher run)</option>
+            </param>
+            <when value="launch">
+                <param name="launcher_role" type="select" label="This job is also the">
+                    <option value="server">Server: runs the Flower app here</option>
+                    <option value="client">Client: trains here; the server is the 'server' row of the list</option>
+                </param>
+                <param name="broker" type="text" label="Broker URL"
+                       help="Base URL of the message broker, for example https://broker.example.org"/>
+                <param name="master_secret" type="text" label="Broker master secret"
+                       help="Stored in plain text in the job parameters (prototype)."/>
+                <param name="clients" type="data" format="csv,txt" label="Galaxies (CSV, no header: endpoint,api_key,role)"
+                       help="role is 'server' or 'client'. A server row is needed exactly when this job is a client. API keys sit in plain text in this history, so do not share it (prototype)."/>
+                <param name="app_zip" type="data" format="zip,binary" optional="true"
+                       label="Flower app (zip of the app directory)" help="Only when this job is the server. Default: bundled quickstart_numpy."/>
+                <param name="timeout_min" type="integer" min="1" value="15"
+                       label="Minutes to wait for all clients to register"/>
+            </when>
+            <when value="server">
+                <param name="admin_url" type="text" label="Session admin connection string"
+                       help="Contains the session's admin credential (prototype: stored in plain text in the job parameters)."/>
+                <param name="timeout_min" type="integer" min="1" value="15"
+                       label="Minutes to wait for all clients to register"/>
+            </when>
+            <when value="client">
+                <param name="connection" type="text" label="Node connection string"
+                       help="Contains this node's credential (prototype: stored in plain text in the job parameters)."/>
+                <param name="server_version" type="text" label="Server's tool version"/>
+                <param name="partition_id" type="integer" min="0" value="0" label="Partition ID"/>
+                <param name="num_partitions" type="integer" min="1" value="1" label="Number of partitions"/>
+                <param name="seed" type="integer" value="0" label="Data seed"/>
+            </when>
+        </conditional>
+    </inputs>
+    <outputs>
+        <data name="log" format="txt" label="${tool.name} log (${mode.role})"/>
+    </outputs>
+    <help>
+Launcher role: registers a session with the message broker, then starts the other jobs through the Galaxy APIs in the CSV
+(same tool id and version, checked first). As the server it also runs the Flower app here. As a client it trains
+here and starts a separate server job on the 'server' row. It renews the broker lease; the other jobs stop on
+their own if the lease lapses. Started jobs are cancelled when the run ends.
+    </help>
+</tool>
