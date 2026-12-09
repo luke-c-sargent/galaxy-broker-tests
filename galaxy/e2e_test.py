@@ -21,7 +21,7 @@ os.environ["PATH"] = f"{BIN}{os.pathsep}{os.environ['PATH']}"  # run.py starts f
 GPORT = 19090
 REMOTE = os.environ.get("BROKER_URL")
 BROKER, MASTER = (REMOTE, os.environ["MASTER_SECRET"]) if REMOTE else ("http://127.0.0.1:18080", "master-secret")
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 
 remote_version, job_state = VERSION, "running"  # knobs the cases below turn
 nodes: dict[str, subprocess.Popen] = {}  # mock job id -> its process

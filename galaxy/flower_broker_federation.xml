@@ -2,10 +2,10 @@
     <description>Launch a Flower run: a server and clients on the Galaxies in a list, one of which can be this job</description>
     <macros>
         <token name="@TOOL_ID@">flower_broker_federation</token>
-        <token name="@TOOL_VERSION@">0.3.0</token>
+        <token name="@TOOL_VERSION@">0.4.0</token>
     </macros>
     <requirements>
-        <container type="docker">quay.io/sargentl/flower-broker-tool:0.3.0</container>
+        <container type="docker">quay.io/sargentl/flower-broker-tool:0.4.0</container>
     </requirements>
     <command detect_errors="exit_code"><![CDATA[
 #if $mode.role == "launch"
