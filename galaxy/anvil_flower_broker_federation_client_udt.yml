@@ -10,12 +10,12 @@ description: "Anvil only. Train here as a client, and start the server job and t
 # and numpy:2.2.2 is free-threaded (no grpcio wheel). No git or curl in it, so the broker comes as a tarball of a pinned commit.
 container: quay.io/biocontainers/pandas:2.2.3
 # The venv, run.py and the pip install are fetched on every run (about 20 s). Bump the commit below with the broker.
-# run.py is fetched from main: pin it to a commit once this repo is published.
+# run.py is fetched from a pinned commit of luke-c-sargent/galaxy-broker-tests: bump the sha in the URL when run.py changes.
 shell_command: >-
   export LD_LIBRARY_PATH=/usr/local/lib
   && python -m venv venv
   && ./venv/bin/pip install --quiet --no-cache-dir flwr==1.43.0 httpx https://github.com/luke-c-sargent/message-broker/archive/99d947edf19c479b2e69c661bfaff5a25c2f0f6f.tar.gz
-  && python -c "import urllib.request as u; u.urlretrieve('https://raw.githubusercontent.com/luke-c-sargent/message-rerouter/main/galaxy/run.py', 'run.py')"
+  && python -c "import urllib.request as u; u.urlretrieve('https://raw.githubusercontent.com/luke-c-sargent/galaxy-broker-tests/cfb71491d82b426dd502af6616bd2388dbb90e7c/galaxy/run.py', 'run.py')"
   && export PATH="$PWD/venv/bin:$PATH"
   && MASTER_SECRET='sample_value'
   python run.py launch --as client
