@@ -36,4 +36,5 @@ clientapp = "quickstart_numpy.client_app:app"
 # Custom config values accessible via `context.run_config`
 [tool.flwr.app.config]
 num-server-rounds = 5
-save-model = false
+save-model = true
+result-dir = "."  # set by the Galaxy tool: result files go here

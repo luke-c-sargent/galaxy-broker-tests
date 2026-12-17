@@ -10,7 +10,10 @@ shell_command: >-
   python /opt/flower/run.py launch --as server
   --tool-id flower_broker_federation --tool-version 0.4.0
   --broker '$(inputs.broker)' --clients '$(inputs.clients.path)'
-  --log flower.log
+  $(inputs.app_zip ? "--app-zip '" + inputs.app_zip.path + "'" : "")
+  $(inputs.run_config ? "--run-config '" + inputs.run_config + "'" : "")
+  --results results --log flower.log
+  && python -m zipfile -c results.zip results
 inputs:
   - name: broker
     type: text
@@ -19,8 +22,21 @@ inputs:
     type: data
     format: txt
     label: "Clients (CSV, no header: endpoint,api_key,client)"
+  - name: app_zip
+    type: data
+    format: zip
+    optional: true
+    label: "Flower app (zip): one pyproject.toml, code only, declares result-dir; default is the bundled quickstart"
+  - name: run_config
+    type: text
+    optional: true
+    label: "Run config overrides, key=value pairs declared in the app's pyproject.toml"
 outputs:
   - name: log
     type: data
     format: txt
     from_work_dir: flower.log
+  - name: results
+    type: data
+    format: zip
+    from_work_dir: results.zip

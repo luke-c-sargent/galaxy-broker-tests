@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cpu-synthetic"
+version = "0.1.0"
+description = "Federated logistic regression on synthetic data, numpy only"
+license = {file = "LICENSE"}
+dependencies = ["flwr>=1.36.0", "numpy>=2.0.2"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]
+
+[tool.flwr.app]
+publisher = "demo"
+fab-format-version = 1
+flwr-version-target = "1.43.0"
+
+[tool.flwr.app.components]
+serverapp = "cpu_synthetic.server_app:app"
+clientapp = "cpu_synthetic.client_app:app"
+
+[tool.flwr.app.config]
+num-server-rounds = 5
+local-epochs = 5
+lr = 0.5
+n-samples = 500
+n-features = 10
+min-accuracy = 0.8
+result-dir = "."  # set by the Galaxy tool: result files go here

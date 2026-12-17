@@ -10,7 +10,11 @@ shell_command: >-
   python /opt/flower/run.py launch --as client
   --tool-id flower_broker_federation --tool-version 0.4.0
   --broker '$(inputs.broker)' --clients '$(inputs.clients.path)'
-  --log flower.log
+  $(inputs.app_zip ? "--app-zip '" + inputs.app_zip.path + "'" : "")
+  $(inputs.run_config ? "--run-config '" + inputs.run_config + "'" : "")
+  $(inputs.data ? "--data '" + inputs.data.path + "'" : "")
+  --results results --log flower.log
+  && python -m zipfile -c results.zip results
 inputs:
   - name: broker
     type: text
@@ -19,8 +23,26 @@ inputs:
     type: data
     format: txt
     label: "Galaxies (CSV, no header: endpoint,api_key,role; exactly one row has role server)"
+  - name: app_zip
+    type: data
+    format: zip
+    optional: true
+    label: "Flower app (zip): one pyproject.toml, code only, declares result-dir; default is the bundled quickstart"
+  - name: run_config
+    type: text
+    optional: true
+    label: "Run config overrides, key=value pairs declared in the app's pyproject.toml"
+  - name: data
+    type: data
+    format: data
+    optional: true
+    label: "Dataset for this job's own client (the app reads its path as node config data-path)"
 outputs:
   - name: log
     type: data
     format: txt
     from_work_dir: flower.log
+  - name: results
+    type: data
+    format: zip
+    from_work_dir: results.zip

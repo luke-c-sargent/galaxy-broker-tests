@@ -12,18 +12,36 @@
 MASTER_SECRET='$mode.master_secret' python /opt/flower/run.py launch --as $mode.launcher_role
     --tool-id '@TOOL_ID@' --tool-version '@TOOL_VERSION@'
     --broker '$mode.broker' --clients '$mode.clients'
-    #if $mode.launcher_role == "server" and $mode.app_zip
+    #if $mode.app_zip
     --app-zip '$mode.app_zip'
+    #end if
+    #if $mode.launcher_role == "client" and $mode.data
+    --data '$mode.data'
+    #end if
+    #if $mode.run_config
+    --run-config '$mode.run_config'
+    #end if
+    #if $mode.launcher_role == "server" or $mode.results == "transfer"
+    --results results
     #end if
     --timeout-min $mode.timeout_min --log '$log'
 #elif $mode.role == "server"
 ADMIN_URL='$mode.admin_url' python /opt/flower/run.py server
-    --timeout-min $mode.timeout_min --log '$log'
+    #if $mode.app_zip
+    --app-zip '$mode.app_zip'
+    #end if
+    #if $mode.run_config
+    --run-config '$mode.run_config'
+    #end if
+    --results results --timeout-min $mode.timeout_min --log '$log'
 #else
 python /opt/flower/run.py client
     --tool-id '@TOOL_ID@' --tool-version '@TOOL_VERSION@'
     --connection '$mode.connection' --server-version '$mode.server_version'
     --partition-id $mode.partition_id --num-partitions $mode.num_partitions --seed $mode.seed
+    #if $mode.data
+    --data '$mode.data'
+    #end if
     > '$log' 2>&1
 #end if
     ]]></command>
@@ -44,15 +62,28 @@ python /opt/flower/run.py client
                 <param name="master_secret" type="text" label="Broker master secret"
                        help="Stored in plain text in the job parameters (prototype)."/>
                 <param name="clients" type="data" format="csv,txt" label="Galaxies (CSV, no header: endpoint,api_key,role)"
-                       help="role is 'server' or 'client'. A server row is needed exactly when this job is a client. API keys sit in plain text in this history, so do not share it (prototype)."/>
+                       help="role is 'server' or 'client'. A server row is needed exactly when this job is a client. A client row may add a fourth field, dataset_id: the id of a dataset in that Galaxy, which its job gets as the app's data-path. API keys sit in plain text in this history, so do not share it (prototype)."/>
+                <param name="data" type="data" format="data" optional="true" label="Dataset for this job's own client"
+                       help="Only when this job is a client. The app reads its path as node config data-path. Other clients' datasets go in the CSV."/>
                 <param name="app_zip" type="data" format="zip,binary" optional="true"
-                       label="Flower app (zip of the app directory)" help="Only when this job is the server. Default: bundled quickstart_numpy."/>
+                       label="Flower app (zip of the app directory)"
+                       help="One Flower app: a single pyproject.toml declaring serverapp, clientapp and a result-dir config key; code only, no data. Used by the server: run here, or uploaded to the server Galaxy when this job is a client. Its Python dependencies must be in the tool image. Default: bundled quickstart_numpy."/>
+                <param name="run_config" type="text" optional="true" label="Run config overrides"
+                       help="Flower run config as key=value pairs, e.g. num-server-rounds=10. Each key must already be declared in the app's pyproject.toml."/>
+                <param name="results" type="select" label="Result files (when this job is a client)"
+                       help="The server job's app writes result files into the server Galaxy's history. 'transfer' also copies them into this history. Ignored when this job is the server, which always has them.">
+                    <option value="transfer">Transfer to this history</option>
+                    <option value="leave">Leave in the server's history</option>
+                </param>
                 <param name="timeout_min" type="integer" min="1" value="15"
                        label="Minutes to wait for all clients to register"/>
             </when>
             <when value="server">
                 <param name="admin_url" type="text" label="Session admin connection string"
                        help="Contains the session's admin credential (prototype: stored in plain text in the job parameters)."/>
+                <param name="app_zip" type="data" format="zip,binary" optional="true" label="Flower app (zip)"
+                       help="Normally uploaded by the launcher."/>
+                <param name="run_config" type="text" optional="true" label="Run config overrides"/>
                 <param name="timeout_min" type="integer" min="1" value="15"
                        label="Minutes to wait for all clients to register"/>
             </when>
@@ -60,6 +91,8 @@ python /opt/flower/run.py client
                 <param name="connection" type="text" label="Node connection string"
                        help="Contains this node's credential (prototype: stored in plain text in the job parameters)."/>
                 <param name="server_version" type="text" label="Server's tool version"/>
+                <param name="data" type="data" format="data" optional="true" label="Dataset"
+                       help="The app reads its path as node config data-path."/>
                 <param name="partition_id" type="integer" min="0" value="0" label="Partition ID"/>
                 <param name="num_partitions" type="integer" min="1" value="1" label="Number of partitions"/>
                 <param name="seed" type="integer" value="0" label="Data seed"/>
@@ -67,7 +100,9 @@ python /opt/flower/run.py client
         </conditional>
     </inputs>
     <outputs>
-        <data name="log" format="txt" label="${tool.name} log (${mode.role})"/>
+        <data name="log" format="txt" label="${tool.name} log (${mode.role})">
+            <discover_datasets pattern="__designation_and_ext__" directory="results" visible="true"/>
+        </data>
     </outputs>
     <help>
 Launcher role: registers a session with the message broker, then starts the other jobs through the Galaxy APIs in the CSV
