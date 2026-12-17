@@ -1,0 +1,59 @@
+class: GalaxyUserTool
+id: anvil_flower_broker_federation_client
+version: "0.4.0"
+name: "Anvil only (biocontainer UDT): Federated learning launcher + client (Flower via broker)"
+description: "Anvil only. Train here as a client, and start the server job and the other client jobs on remote Galaxies that run the XML tool"
+# ANVIL ONLY. The Galaxies this launcher starts jobs on (the remote clients, and the server when this is the client launcher)
+# run the XML tool flower_broker_federation 0.4.0, whose tool-id/version are passed below. A UDT cannot be started by id from
+# another Galaxy, so this file is only for a Galaxy that is limited to quay.io/biocontainers images.
+# Image: Python 3.13 (not free-threaded) with libstdc++, which the numpy/grpcio wheels need; python:3.12.12 has no libstdc++
+# and numpy:2.2.2 is free-threaded (no grpcio wheel). No git or curl in it, so the broker comes as a tarball of a pinned commit.
+container: quay.io/biocontainers/pandas:2.2.3
+# The venv, run.py and the pip install are fetched on every run (about 20 s). Bump the commit below with the broker.
+# run.py is fetched from main: pin it to a commit once this repo is published.
+shell_command: >-
+  export LD_LIBRARY_PATH=/usr/local/lib
+  && python -m venv venv
+  && ./venv/bin/pip install --quiet --no-cache-dir flwr==1.43.0 httpx https://github.com/luke-c-sargent/message-broker/archive/99d947edf19c479b2e69c661bfaff5a25c2f0f6f.tar.gz
+  && python -c "import urllib.request as u; u.urlretrieve('https://raw.githubusercontent.com/luke-c-sargent/message-rerouter/main/galaxy/run.py', 'run.py')"
+  && export PATH="$PWD/venv/bin:$PATH"
+  && MASTER_SECRET='sample_value'
+  python run.py launch --as client
+  --tool-id flower_broker_federation --tool-version 0.4.0
+  --broker '$(inputs.broker)' --clients '$(inputs.clients.path)'
+  $(inputs.app_zip ? "--app-zip '" + inputs.app_zip.path + "'" : "")
+  $(inputs.run_config ? "--run-config '" + inputs.run_config + "'" : "")
+  $(inputs.data ? "--data '" + inputs.data.path + "'" : "")
+  --results results --log flower.log
+  && python -m zipfile -c results.zip results
+inputs:
+  - name: broker
+    type: text
+    label: Broker URL
+  - name: clients
+    type: data
+    format: txt
+    label: "Galaxies (CSV, no header: endpoint,api_key,role; exactly one row has role server)"
+  - name: app_zip
+    type: data
+    format: zip
+    optional: true
+    label: "Flower app (zip): one pyproject.toml, code only, declares result-dir; default is the quickstart on the server Galaxy"
+  - name: run_config
+    type: text
+    optional: true
+    label: "Run config overrides, key=value pairs declared in the app's pyproject.toml"
+  - name: data
+    type: data
+    format: data
+    optional: true
+    label: "Dataset for this job's own client (the app reads its path as node config data-path)"
+outputs:
+  - name: log
+    type: data
+    format: txt
+    from_work_dir: flower.log
+  - name: results
+    type: data
+    format: zip
+    from_work_dir: results.zip

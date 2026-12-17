@@ -80,7 +80,12 @@ python /opt/flower/run.py client
             </when>
             <when value="server">
                 <param name="admin_url" type="text" label="Session admin connection string"
-                       help="Contains the session's admin credential (prototype: stored in plain text in the job parameters)."/>
+                       help="Contains the session's admin credential (prototype: stored in plain text in the job parameters).">
+                    <sanitizer>
+                        <valid initial="default"><add value="@%"/></valid>
+                        <mapping initial="none"/>
+                    </sanitizer>
+                </param>
                 <param name="app_zip" type="data" format="zip,binary" optional="true" label="Flower app (zip)"
                        help="Normally uploaded by the launcher."/>
                 <param name="run_config" type="text" optional="true" label="Run config overrides"/>
@@ -89,7 +94,12 @@ python /opt/flower/run.py client
             </when>
             <when value="client">
                 <param name="connection" type="text" label="Node connection string"
-                       help="Contains this node's credential (prototype: stored in plain text in the job parameters)."/>
+                       help="Contains this node's credential (prototype: stored in plain text in the job parameters).">
+                    <sanitizer>
+                        <valid initial="default"><add value="@%"/></valid>
+                        <mapping initial="none"/>
+                    </sanitizer>
+                </param>
                 <param name="server_version" type="text" label="Server's tool version"/>
                 <param name="data" type="data" format="data" optional="true" label="Dataset"
                        help="The app reads its path as node config data-path."/>

@@ -115,6 +115,7 @@ def main() -> None:
                "--log", "/out/flower.log", *(["--app-zip", "/in/app.zip"] if zip_path else [])]
     else:
         env["FLOWER_APP"] = str(ROOT / "app")
+        env["PATH"] = f"{Path(sys.executable).parent}{os.pathsep}{env['PATH']}"  # flower-superlink must match this interpreter's flwr
         cmd = [sys.executable, str(ROOT / "galaxy/run.py"), *run_args, "--clients", csv_path, "--results", str(out / "results"),
                "--log", str(out / "flower.log"), *(["--app-zip", str(zip_path)] if zip_path else [])]
 
